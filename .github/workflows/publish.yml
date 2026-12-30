@@ -1,0 +1,43 @@
+name: Publish Tern
+on:
+  push:
+    branches: ['upload/*']
+permissions:
+  contents: write
+concurrency: publish-tern
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the signed upload and publish only the release assets
+        run: |
+          set -euo pipefail
+          build=${GITHUB_REF_NAME#upload/}
+          [[ $build =~ ^[1-9][0-9]{0,8}$ ]]
+          zip=Tern-macOS-arm64.zip
+          repo="repos/$GITHUB_REPOSITORY"
+          fetch() {
+            gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/$1?ref=$2" > "$1"
+          }
+          fetch update-public.pem main
+          for asset in "$zip" "$zip.sig" "$zip.sha256" notes.md; do
+            fetch "$asset" "$GITHUB_SHA"
+          done
+          openssl dgst -sha256 -verify update-public.pem -signature "$zip.sig" "$zip"
+          echo "$(sha256sum "$zip")" | cmp - "$zip.sha256"
+          python3 - "$zip" "$build" <<'PY'
+          import plistlib, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              info = plistlib.loads(archive.read('Tern.app/Contents/Info.plist'))
+              if info['CFBundleIdentifier'] != 'net.lkly.tern' or info['CFBundleVersion'] != sys.argv[2]:
+                  sys.exit('Unexpected Tern build')
+          PY
+          latest=$(gh api "$repo/releases" --jq '[.[].tag_name | select(test("^tern-preview-[0-9]+$")) | split("-")[-1] | tonumber] | max // 0')
+          (( build > latest ))
+          gh release create "tern-preview-$build" "$zip" "$zip.sig" "$zip.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target main --latest --title "Tern preview $build" --notes-file notes.md
+          gh api -X DELETE "$repo/git/refs/heads/$GITHUB_REF_NAME"
