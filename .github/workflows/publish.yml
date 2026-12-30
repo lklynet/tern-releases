@@ -20,12 +20,12 @@ jobs:
           [[ $build =~ ^[1-9][0-9]{0,8}$ ]]
           zip=Tern-macOS-arm64.zip
           repo="repos/$GITHUB_REPOSITORY"
-          fetch() {
-            gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/$1?ref=$2" > "$1"
-          }
-          fetch update-public.pem main
+          git init -q
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --depth 1 origin main "$GITHUB_SHA"
+          git show origin/main:update-public.pem > update-public.pem
           for asset in "$zip" "$zip.sig" "$zip.sha256" notes.md; do
-            fetch "$asset" "$GITHUB_SHA"
+            git show "$GITHUB_SHA:$asset" > "$asset"
           done
           openssl dgst -sha256 -verify update-public.pem -signature "$zip.sig" "$zip"
           echo "$(sha256sum "$zip")" | cmp - "$zip.sha256"
