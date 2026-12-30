@@ -4,7 +4,7 @@
 
 Connect your mailbox, then use **Tern → Set Up Inboxes…**. Choose addresses from recent mail or paste a list. Give each domain a sending service or mark it receive-only. Use the same Cloudflare login across authorized domains.
 
-[Download Tern for Apple silicon](https://github.com/lklynet/tern-releases/releases/latest/download/Tern-macOS-arm64.zip) · [All builds](https://github.com/lklynet/tern-releases/releases)
+[Download Tern for Apple silicon](https://github.com/lklynet/tern-releases/releases/latest/download/Tern-macOS-arm64.zip) · [All builds](https://github.com/lklynet/tern-releases/releases) · [Tern for Mac](https://lklynet.github.io/tern-releases/)
 
 Tern is a developer preview for **macOS 15 or later**. Unzip the download, move Tern to Applications, and open it. Try **Explore a sample inbox** before connecting a disposable test account. Check the release notes for the Apple signing status. macOS may block previews that haven't been notarized.
 
